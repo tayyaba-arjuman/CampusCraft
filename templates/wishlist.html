@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<section class="page-head"><span class="eyebrow">SAVED FOR LATER</span><h1>My wishlist</h1></section><div class="grid">{% for p in products %}{% include "_product_card.html" %}{% else %}<div class="empty">No saved creations yet.</div>{% endfor %}</div>{% endblock %}

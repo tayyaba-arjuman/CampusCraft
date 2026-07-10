@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-head">
+    <span class="eyebrow">EDIT CREATION</span>
+    <h1>Edit your product</h1>
+    <p>Update the product details and submit it again for admin approval.</p>
+</section>
+
+<form method="post" class="form-card">
+
+    <label>Product name</label>
+    <input
+        type="text"
+        name="name"
+        value="{{ product.name }}"
+        required
+    >
+
+    <label>Category</label>
+    <input
+        type="text"
+        name="category"
+        value="{{ product.category }}"
+        required
+    >
+
+    <label>Price (₹)</label>
+    <input
+        type="number"
+        name="price"
+        value="{{ product.price }}"
+        step="0.01"
+        required
+    >
+
+    <label>Quantity</label>
+    <input
+        type="number"
+        name="quantity"
+        value="{{ product.quantity }}"
+        min="0"
+        required
+    >
+
+    <label>Customizable?</label>
+    <select name="customizable">
+        <option value="yes"
+        {% if product.customizable %}selected{% endif %}>
+            Yes
+        </option>
+
+        <option value="no"
+        {% if not product.customizable %}selected{% endif %}>
+            No
+        </option>
+    </select>
+
+    <label>Description</label>
+    <textarea
+        name="description"
+        rows="6"
+        required
+    >{{ product.description }}</textarea>
+
+    <button class="btn primary" type="submit">
+        Save Changes
+    </button>
+
+</form>
+
+{% endblock %}

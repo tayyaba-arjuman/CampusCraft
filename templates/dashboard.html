@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% block content %}<section class="page-head"><span class="eyebrow">MY CAMPUSCRAFT</span><h1>Hello, {{current_user.name}}</h1><p>Status: <span class="status {{current_user.verification_status}}">{{current_user.verification_status|title}}</span> · Role: {{current_user.role|title}}</p></section>{% if current_user.verification_status == 'verified' %}<div class="actions"><a class="btn primary" href="{{url_for('sell')}}">+ Sell Your Art</a><a class="btn secondary" href="{{url_for('custom_requests')}}">Request Custom Art</a></div>{% endif %}
+<section id="notifications">
+    <div class="section-head">
+        <h2>Notifications</h2>
+
+        {% if notifications %}
+        <form method="post" action="{{ url_for('clear_notifications') }}">
+            <button class="btn small" type="submit">
+                Clear All
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="list">
+        {% for n in notifications %}
+        <div class="list-row">
+            <span>🔔 {{ n.message }}</span>
+
+            <form method="post"
+                  action="{{ url_for('delete_notification', notification_id=n._id) }}">
+                <button class="btn small" type="submit">
+                    Delete
+                </button>
+            </form>
+        </div>
+
+        {% else %}
+        <div class="empty">
+            No notifications yet.
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% if current_user.role in ['seller','admin'] %}
+<section>
+    <div class="section-head">
+        <h2>My submitted products</h2>
+    </div>
+
+    <div class="list">
+        {% for p in products %}
+        <div class="list-row">
+            <strong>{{p.name}}</strong>
+
+            <span class="status {{p.approval_status}}">
+                {{p.approval_status|title}}
+            </span>
+
+            <span>Stock: {{p.quantity}}</span>
+
+            <a class="btn small"
+               href="{{url_for('edit_product', product_id=p._id)}}">
+                Edit
+            </a>
+        </div>
+
+        {% else %}
+
+        <div class="empty">
+            You haven't submitted a creation yet.
+        </div>
+
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+<section><div class="section-head"><h2>Orders</h2></div><div class="list">{% for o in orders %}<div class="order-row"><div><strong>{{o.order_id}} · {{o.product_name}}</strong><p>{{o.quantity}} item(s) · ₹{{"%.0f"|format(o.total)}} · {{o.payment_method}}</p><span class="status">{{o.status}}</span>{% if o.pickup_note %}<p>Pickup note: {{o.pickup_note}}</p>{% endif %}</div>{% if current_user.role in ['seller','admin'] and o.seller_id == current_user._id %}<form method="post" action="{{url_for('update_order_status',order_id=o._id)}}"><select name="status"><option>Confirmed</option><option>Ready for Pickup</option><option>Completed</option><option>Cancelled</option></select><input name="pickup_note" placeholder="Optional pickup note"><button class="btn small">Update</button></form>{% endif %}</div>{% else %}<div class="empty">No orders yet.</div>{% endfor %}</div></section>{% endblock %}

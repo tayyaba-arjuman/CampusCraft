@@ -228,23 +228,36 @@ def edit_product(product_id):
         return "Product not found or unauthorized", 404
 
     if request.method == "POST":
+        update_data = {
+            "name": request.form["name"].strip(),
+            "category": request.form["category"],
+            "price": float(request.form["price"]),
+            "quantity": int(request.form["quantity"]),
+            "description": request.form["description"].strip(),
+            "customizable": request.form.get("customizable") == "yes"
+        }
+
+        image = request.files.get("image")
+
+        if image and image.filename:
+            filename = secure_filename(image.filename)
+            image.save(
+                os.path.join(
+                    app.config["UPLOAD_FOLDER"],
+                    filename
+                )
+            )
+            update_data["image"] = filename
+
         mongo.db.products.update_one(
             {"_id": product["_id"]},
-            {"$set": {
-                "name": request.form["name"].strip(),
-                "category": request.form["category"],
-                "price": float(request.form["price"]),
-                "quantity": int(request.form["quantity"]),
-                "description": request.form["description"].strip(),
-                "customizable": request.form.get("customizable") == "yes",
-            }}
+            {"$set": update_data}
         )
 
         flash("Product updated successfully.", "success")
         return redirect(url_for("dashboard"))
 
     return render_template("edit_product.html", product=product)
-
 @app.route("/cart/add/<product_id>", methods=["POST"])
 @login_required
 @verified_required

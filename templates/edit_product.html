@@ -8,7 +8,7 @@
     <p>Update the product details and submit it again for admin approval.</p>
 </section>
 
-<form method="post" class="form-card">
+<form method="post" enctype="multipart/form-data" class="form-card">
 
     <label>Product name</label>
     <input
@@ -63,7 +63,22 @@
         rows="6"
         required
     >{{ product.description }}</textarea>
+<label>Update product photo</label>
 
+{% if product.image %}
+    <p>Current photo:</p>
+    <img src="{{ url_for('static', filename='uploads/' + product.image) }}"
+         alt="{{ product.name }}"
+         style="max-width: 200px; margin-bottom: 12px;">
+{% endif %}
+
+<input
+    type="file"
+    name="image"
+    accept="image/*"
+>
+
+<p class="muted">Leave empty to keep the current photo.</p>
     <button class="btn primary" type="submit">
         Save Changes
     </button>

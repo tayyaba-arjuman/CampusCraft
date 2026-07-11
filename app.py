@@ -1,4 +1,6 @@
 import os
+import cloudinary
+import cloudinary.uploader
 from datetime import datetime
 from functools import wraps
 from uuid import uuid4
@@ -11,6 +13,12 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 load_dotenv()
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
+    secure=True
+)
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "change-this-in-production")
 app.config["MONGO_URI"] = os.getenv("MONGO_URI", "mongodb://localhost:27017/campuscraft")
@@ -195,8 +203,8 @@ def sell():
         image = request.files.get("image")
         filename = "placeholder.jpg"
         if image and image.filename and allowed_file(image.filename):
-            filename = f"{uuid4().hex}_{secure_filename(image.filename)}"
-            image.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+            result = cloudinary.uploader.upload(image)
+            filename = result["secure_url"]
         mongo.db.products.insert_one({
             "seller_id":user["_id"],
             "name":request.form["name"].strip(),
@@ -240,15 +248,8 @@ def edit_product(product_id):
         image = request.files.get("image")
 
         if image and image.filename:
-            filename = secure_filename(image.filename)
-            image.save(
-                os.path.join(
-                    app.config["UPLOAD_FOLDER"],
-                    filename
-                )
-            )
-            update_data["image"] = filename
-
+            result = cloudinary.uploader.upload(image)
+            update_data["image"] = result["secure_url"]
         mongo.db.products.update_one(
             {"_id": product["_id"]},
             {"$set": update_data}

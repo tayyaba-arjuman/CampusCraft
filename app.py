@@ -1,6 +1,7 @@
 import os
 import cloudinary
 import cloudinary.uploader
+import cloudinary.api
 from datetime import datetime
 from functools import wraps
 from uuid import uuid4
@@ -259,6 +260,36 @@ def edit_product(product_id):
         return redirect(url_for("dashboard"))
 
     return render_template("edit_product.html", product=product)
+
+@app.route("/product/delete/<product_id>", methods=["POST"])
+@login_required
+@verified_required
+def delete_product(product_id):
+    user = current_user()
+
+    product = mongo.db.products.find_one({
+        "_id": oid(product_id),
+        "seller_id": user["_id"]
+    })
+
+    if not product:
+        return "Product not found or unauthorized", 404
+
+    image_url = product.get("image")
+
+    if image_url and "res.cloudinary.com" in image_url:
+        try:
+            public_id = image_url.split("/")[-1].split(".")[0]
+            cloudinary.uploader.destroy(public_id)
+        except Exception as e:
+            print("Cloudinary delete error:", e)
+
+    mongo.db.products.delete_one({
+        "_id": product["_id"]
+    })
+
+    flash("Product deleted successfully.", "success")
+    return redirect(url_for("dashboard"))
 @app.route("/cart/add/<product_id>", methods=["POST"])
 @login_required
 @verified_required

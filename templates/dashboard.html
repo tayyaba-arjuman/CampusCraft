@@ -53,6 +53,17 @@
                href="{{url_for('edit_product', product_id=p._id)}}">
                 Edit
             </a>
+            <form action="{{ url_for('delete_product', product_id=p._id) }}"
+      method="POST"
+      style="display:inline;"
+      onsubmit="return confirm('Are you sure you want to delete this product?');">
+
+    <button type="submit" class="btn small"
+            style="background:#dc3545; color:white; margin-left:8px;">
+        Delete
+    </button>
+
+</form>
         </div>
 
         {% else %}

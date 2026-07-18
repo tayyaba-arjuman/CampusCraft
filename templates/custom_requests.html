@@ -1,1 +1,27 @@
-{% extends "base.html" %}{% block content %}<section class="page-head"><span class="eyebrow">MADE JUST FOR YOU</span><h1>Custom art requests</h1><p>Post an idea and let campus creators bring it to life.</p></section><div class="two-col"><form method="post" class="form-card"><h2>Post a request</h2><label>Art type<input name="art_type" placeholder="e.g. Arabic Calligraphy" required></label><label>Category<select name="category">{% for c in categories %}<option>{{c}}</option>{% endfor %}</select></label><label>Required text/name<input name="required_text"></label><label>Budget (₹)<input type="number" name="budget" min="1" required></label><label>Required date<input type="date" name="required_date" required></label><label>Description<textarea name="description" rows="4" required></textarea></label><button class="btn primary">Post Request</button></form><div><h2>Open requests</h2><div class="list">{% for r in requests %}<div class="request-card"><span class="status">{{r.status}}</span><h3>{{r.art_type}}</h3><p>{{r.description}}</p><strong>Budget: ₹{{"%.0f"|format(r.budget)}}</strong>{% if current_user.role == 'seller' and r.status == 'Open' %}<form method="post" action="{{url_for('accept_custom_request',request_id=r._id)}}"><button class="btn small">Accept Request</button></form>{% endif %}</div>{% else %}<div class="empty">No custom requests yet.</div>{% endfor %}</div></div></div>{% endblock %}
+{% extends "base.html" %}{% block content %}<section class="page-head"><span class="eyebrow">MADE JUST FOR YOU</span><h1>Custom art requests</h1><p>Post an idea and let campus creators bring it to life.</p></section><div class="two-col"><form method="post" class="form-card"><h2>Post a request</h2><label>Art type<input name="art_type" placeholder="e.g. Arabic Calligraphy" required></label><label>Category<select name="category">{% for c in categories %}<option>{{c}}</option>{% endfor %}</select></label><label>Required text/name<input name="required_text"></label><label>Budget (₹)<input type="number" name="budget" min="1" required></label><label>Required date<input type="date" name="required_date" required></label><label>Description<textarea name="description" rows="4" required></textarea></label><button class="btn primary">Post Request</button></form><div><h2>Open requests</h2><div class="list">{% for r in requests %}<div class="request-card"><span class="status">{{r.status}}</span><h3>{{r.art_type}}</h3><p>{{r.description}}</p><strong>Budget: ₹{{"%.0f"|format(r.budget)}}</strong>
+
+<p><strong>Required Date:</strong> {{ r.required_date }}</p><p><strong>Requested By:</strong> {{ r.buyer_name or "Not provided"}}</p>
+<p><strong>Phone:</strong> {{ r.buyer_phone or "Not provided"}}</p>{% if r.status == "Accepted" %}
+    {% if current_user["_id"] == r.buyer_id or current_user["name"] == r.accepted_by %}
+        <hr>
+        <p><strong>Accepted By:</strong> {{ r.accepted_by }}</p>
+        <p><strong>Seller Phone:</strong> {{ r.accepted_phone }}</p>
+        <p><strong>Accepted On:</strong>
+            {{ r.accepted_at.strftime("%d-%m-%Y %I:%M %p") if r.accepted_at else "" }}
+        </p>
+    {% endif %}
+{% endif %}{% if current_user["_id"] == r.buyer_id and r.status == "Open" %}
+<a class="btn small"
+   href="{{ url_for('edit_custom_request', request_id=r._id) }}">
+    ✏️ Edit Request
+</a>
+<form method="post"
+      action="{{ url_for('delete_custom_request', request_id=r._id) }}"
+      onsubmit="return confirm('Are you sure you want to delete this request?');">
+
+    <button class="btn small">
+        🗑 Delete Request
+    </button>
+
+</form>
+{% endif %}{% if current_user.role == 'seller' and r.status == 'Open' %}<form method="post" action="{{url_for('accept_custom_request',request_id=r._id)}}"><button class="btn small">Accept Request</button></form>{% endif %}</div>{% else %}<div class="empty">No custom requests yet.</div>{% endfor %}</div></div></div>{% endblock %}

@@ -59,12 +59,24 @@ def verified_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         user = current_user()
+
         if not user:
             return redirect(url_for("login"))
+
         if user.get("verification_status") != "verified" and user.get("role") != "admin":
-            flash("Your college account is still pending verification.", "warning")
+
+            status = user.get("verification_status")
+
+            if status == "pending":
+                flash("Your college account is still pending verification.", "warning")
+
+            elif status == "rejected":
+                flash("Your account has been blocked by the administrator. Please contact the admin.", "danger")
+
             return redirect(url_for("dashboard"))
+
         return fn(*args, **kwargs)
+
     return wrapper
 
 def role_required(*roles):
@@ -103,14 +115,15 @@ def register():
             "department":request.form["department"].strip(),
             "year":request.form["year"].strip(),
             "email":email,
+            "phone": request.form["phone"].strip(),
             "password":generate_password_hash(request.form["password"]),
             "role":"buyer",
-            "verification_status":"pending",
+            "verification_status":"verified",
             "bio":"",
             "specialization":"",
             "created_at":datetime.utcnow()
         })
-        flash("Registration submitted. Admin verification is required.", "success")
+        flash("Registration successful. You can now log in.", "success")
         return redirect(url_for("login"))
     return render_template("register.html")
 
@@ -424,6 +437,8 @@ def custom_requests():
     if request.method == "POST":
         mongo.db.custom_requests.insert_one({
             "buyer_id":user["_id"],
+            "buyer_name": user["name"],
+            "buyer_phone": user["phone"],
             "art_type":request.form["art_type"].strip(),
             "category":request.form["category"],
             "required_text":request.form.get("required_text","").strip(),
@@ -444,9 +459,79 @@ def custom_requests():
 @role_required("seller")
 def accept_custom_request(request_id):
     user = current_user()
-    mongo.db.custom_requests.update_one({"_id":oid(request_id),"status":"Open"},{"$set":{"status":"Accepted","accepted_by":user["_id"]}})
+    mongo.db.custom_requests.update_one(
+    {
+        "_id": oid(request_id),
+        "status": "Open"
+    },
+    {
+        "$set": {
+            "status": "Accepted",
+            "accepted_by": user["name"],
+            "accepted_phone": user["phone"],
+            "accepted_at": datetime.utcnow()
+        }
+    }
+)
     flash("Custom request accepted.", "success")
     return redirect(url_for("custom_requests"))
+@app.route("/custom-requests/<request_id>/delete", methods=["POST"])
+@login_required
+@verified_required
+def delete_custom_request(request_id):
+    user = current_user()
+
+    result = mongo.db.custom_requests.delete_one({
+        "_id": oid(request_id),
+        "buyer_id": user["_id"],
+        "status": "Open"
+    })
+
+    if result.deleted_count:
+        flash("Custom request deleted successfully.", "success")
+    else:
+        flash("You cannot delete this request.", "danger")
+
+    return redirect(url_for("custom_requests"))
+@app.route("/custom-requests/<request_id>/edit", methods=["GET", "POST"])
+@login_required
+@verified_required
+def edit_custom_request(request_id):
+    user = current_user()
+
+    custom_request = mongo.db.custom_requests.find_one({
+        "_id": oid(request_id),
+        "buyer_id": user["_id"],
+        "status": "Open"
+    })
+
+    if not custom_request:
+        flash("You cannot edit this request.", "danger")
+        return redirect(url_for("custom_requests"))
+
+    if request.method == "POST":
+        mongo.db.custom_requests.update_one(
+            {"_id": custom_request["_id"]},
+            {
+                "$set": {
+                    "art_type": request.form["art_type"].strip(),
+                    "category": request.form["category"],
+                    "required_text": request.form.get("required_text", "").strip(),
+                    "budget": float(request.form["budget"]),
+                    "required_date": request.form["required_date"],
+                    "description": request.form["description"].strip()
+                }
+            }
+        )
+
+        flash("Custom request updated successfully.", "success")
+        return redirect(url_for("custom_requests"))
+
+    return render_template(
+        "edit_custom_request.html",
+        request_data=custom_request,
+        categories=CATEGORIES
+    )
 
 @app.route("/creator/<user_id>")
 @login_required

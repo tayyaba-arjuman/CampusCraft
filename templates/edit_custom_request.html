@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-head">
+    <span class="eyebrow">EDIT REQUEST</span>
+    <h1>Edit Custom Art Request</h1>
+    <p>Update your request before a creator accepts it.</p>
+</section>
+
+<form method="post" class="form-card">
+
+    <label>
+        Art Type
+        <input
+            name="art_type"
+            value="{{ request_data.art_type }}"
+            required>
+    </label>
+
+    <label>
+        Category
+        <select name="category">
+            {% for c in categories %}
+                <option value="{{ c }}"
+                {% if c == request_data.category %}selected{% endif %}>
+                    {{ c }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>
+        Required Text/Name
+        <input
+            name="required_text"
+            value="{{ request_data.required_text }}">
+    </label>
+
+    <label>
+        Budget (₹)
+        <input
+            type="number"
+            name="budget"
+            value="{{ request_data.budget }}"
+            required>
+    </label>
+
+    <label>
+        Required Date
+        <input
+            type="date"
+            name="required_date"
+            value="{{ request_data.required_date }}"
+            required>
+    </label>
+
+    <label>
+        Description
+        <textarea
+            name="description"
+            rows="4"
+            required>{{ request_data.description }}</textarea>
+    </label>
+
+    <button class="btn primary">
+        Save Changes
+    </button>
+
+</form>
+
+{% endblock %}
